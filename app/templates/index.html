@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{{ app_title }}</title>
+    <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+    <main class="app-shell">
+        <!-- 상단 헤더 영역입니다. -->
+        <header class="hero-card">
+            <div class="logo">☕</div>
+            <div>
+                <h1>Coffee Order AI</h1>
+                <p>FastAPI + OpenAI + PyTorch + SQLAlchemy 커피 주문 챗봇</p>
+            </div>
+            <!-- 서버 상태와 인증 버튼을 오른쪽에 배치합니다. -->
+            <div class="hero-right">
+                <div class="status-pill" id="serverStatus">서버 확인 중</div>
+                <!-- 로그인 전 표시 영역입니다. -->
+                <div id="authBar" class="auth-bar">
+                    <button id="loginBtn" class="auth-link" type="button">로그인</button>
+                    <span class="auth-sep">|</span>
+                    <button id="registerBtn" class="auth-link" type="button">회원가입</button>
+                </div>
+                <!-- 로그인 후 표시 영역입니다. hidden이 기본값입니다. -->
+                <div id="userBar" class="auth-bar hidden">
+                    <span id="usernameDisplay" class="username-display"></span>
+                    <button id="ordersBtn" class="auth-link" type="button">주문내역</button>
+                    <button id="logoutBtn" class="auth-link" type="button">로그아웃</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- 본문 2단 레이아웃입니다. -->
+        <section class="layout-grid">
+            <!-- 왼쪽 채팅 카드입니다. -->
+            <section class="chat-card">
+                <div class="section-title-row">
+                    <h2>AI 커피 주문 대화창</h2>
+                    <span class="mini-badge">PyTorch Intent Model</span>
+                </div>
+
+                <div id="chatWindow" class="chat-window">
+                    <div class="message bot">
+                        <div class="avatar">🤖</div>
+                        <div class="bubble">
+                            안녕하세요. 어떤 커피를 주문하시겠어요?<br />
+                            예: 부드러운 커피 추천해줘 / 아이스 아메리카노 한 잔 주문할게 / 장바구니 확인
+                        </div>
+                    </div>
+                </div>
+
+                <div class="quick-area">
+                    <strong>빠른 주문 예시</strong>
+                    <div class="chips">
+                        <button class="chip" data-example="부드러운 커피 추천해줘">부드러운</button>
+                        <button class="chip" data-example="고소한 커피 추천해줘">고소한</button>
+                        <button class="chip" data-example="달달한 커피 추천해줘">달달한</button>
+                        <button class="chip" data-example="아이스 아메리카노 한 잔 주문할게">아이스 아메리카노</button>
+                        <button class="chip" data-example="메뉴판 보여줘">메뉴판</button>
+                    </div>
+                </div>
+
+                <form id="chatForm" class="chat-form">
+                    <label class="field-group">
+                        <span>추천 개수</span>
+                        <select id="topK">
+                            <option value="3" selected>3개 추천</option>
+                            <option value="4">4개 추천</option>
+                            <option value="5">5개 추천</option>
+                        </select>
+                    </label>
+                    <label class="field-group message-field">
+                        <span>주문 또는 상황</span>
+                        <input id="messageInput" type="text" placeholder="예: 따뜻한 카페라떼 두 잔 주문할게" autocomplete="off" required />
+                    </label>
+                    <button id="submitButton" class="primary-button" type="submit">☕ 전송</button>
+                </form>
+            </section>
+
+            <!-- 오른쪽 사이드 패널입니다. -->
+            <aside class="side-panel">
+                <section class="info-card">
+                    <h2>분석 결과</h2>
+                    <p>PyTorch 모델이 사용자의 주문 의도를 분류합니다.</p>
+                    <div class="metric-row"><span>예측 의도</span><strong id="intentText">대기 중</strong></div>
+                    <div class="metric-row"><span>신뢰도</span><strong id="confidenceText">0%</strong></div>
+                    <div class="progress-track"><div id="confidenceBar" class="progress-bar"></div></div>
+                </section>
+
+                <section class="info-card">
+                    <h2>추천 메뉴</h2>
+                    <p>맛, 메뉴명, 주문 문장을 기준으로 메뉴를 추천합니다.</p>
+                    <div id="recommendList" class="recommend-list"></div>
+                </section>
+
+                <section class="info-card">
+                    <div class="section-title-row compact">
+                        <h2>장바구니</h2>
+                        <button id="clearCartButton" class="ghost-button" type="button">비우기</button>
+                    </div>
+                    <div id="cartList" class="cart-list">담긴 메뉴가 없습니다.</div>
+                    <div class="total-row"><span>총액</span><strong id="totalPrice">0원</strong></div>
+                    <button id="checkoutButton" class="checkout-button" type="button">데모 결제 진행</button>
+                </section>
+            </aside>
+        </section>
+    </main>
+
+    <!-- ── 로그인 / 회원가입 모달 ─────────────────────────────── -->
+    <div id="authModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-box">
+            <button id="closeAuthModal" class="modal-close" type="button" aria-label="닫기">×</button>
+
+            <!-- 탭 버튼 영역입니다. -->
+            <div class="modal-tabs">
+                <button id="tabLogin" class="modal-tab active" type="button">로그인</button>
+                <button id="tabRegister" class="modal-tab" type="button">회원가입</button>
+            </div>
+
+            <!-- 로그인 폼입니다. -->
+            <form id="loginForm" class="auth-form">
+                <input name="username" type="text" placeholder="아이디" autocomplete="username" required />
+                <input name="password" type="password" placeholder="비밀번호" autocomplete="current-password" required />
+                <button class="primary-button" type="submit">로그인</button>
+                <p id="loginError" class="form-error hidden"></p>
+            </form>
+
+            <!-- 회원가입 폼입니다. 기본으로 숨겨져 있습니다. -->
+            <form id="registerForm" class="auth-form hidden">
+                <input name="username" type="text" placeholder="아이디 (2자 이상)" autocomplete="username" required />
+                <input name="email" type="email" placeholder="이메일" autocomplete="email" required />
+                <input name="password" type="password" placeholder="비밀번호 (4자 이상)" autocomplete="new-password" required />
+                <button class="primary-button" type="submit">회원가입</button>
+                <p id="registerError" class="form-error hidden"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ── 주문 내역 모달 ──────────────────────────────────────── -->
+    <div id="ordersModal" class="modal-overlay hidden" role="dialog" aria-modal="true">
+        <div class="modal-box orders-modal-box">
+            <button id="closeOrdersModal" class="modal-close" type="button" aria-label="닫기">×</button>
+            <h2>📋 주문 내역</h2>
+            <div id="ordersList" class="orders-list">불러오는 중...</div>
+        </div>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
